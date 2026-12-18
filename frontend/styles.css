@@ -62,7 +62,9 @@ html, body {
   width: 100%;
   max-width: 100%;
   min-height: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
+  touch-action: pan-y;
+  overscroll-behavior-x: none;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
@@ -87,8 +89,8 @@ html, body {
   border-radius: 999px;
   filter: blur(110px);
 }
-.aura-1 { width: 420px; height: 420px; top: -180px; left: -120px; background: var(--aura-1); }
-.aura-2 { width: 420px; height: 420px; bottom: -180px; right: -120px; background: var(--aura-2); }
+.aura-1 { width: min(380px, 75vw); height: min(380px, 75vw); top: -120px; left: -80px; background: var(--aura-1); }
+.aura-2 { width: min(380px, 75vw); height: min(380px, 75vw); bottom: -120px; right: -80px; background: var(--aura-2); }
 
 /* ==========================================================
    GENDER GATE
@@ -278,7 +280,8 @@ html, body {
   width: 100%;
   max-width: 100%;
   min-height: 100vh;
-  overflow-x: hidden;
+  overflow-x: clip;
+  touch-action: pan-y;
   display: flex;
   flex-direction: column;
 }
@@ -886,6 +889,7 @@ html, body {
   width: 100%;
   max-width: 100%;
   overflow-x: auto;
+  touch-action: pan-x;
   padding-bottom: 4px;
   -webkit-overflow-scrolling: touch;
 }
@@ -1287,6 +1291,7 @@ html, body {
   width: 100%;
   max-width: 100%;
   overflow-x: auto;
+  touch-action: pan-x;
   padding-bottom: 4px;
   -webkit-overflow-scrolling: touch;
 }
