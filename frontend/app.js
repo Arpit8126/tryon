@@ -568,6 +568,8 @@
     const activeAfter = state.showingStage1 && entry.intermediateUrl ? entry.intermediateUrl : entry.resultUrl;
     $("#mirror-placeholder").classList.add("hidden");
     $("#mirror-actions").classList.remove("hidden");
+    $("#mirror-download-bar").classList.remove("hidden");
+    $("#save-toast").classList.add("hidden");
     $("#result-meta-bar").classList.remove("hidden");
 
     $("#compare-before-img").src = entry.beforeUrl;
@@ -575,7 +577,6 @@
     $("#single-result-img").src = activeAfter;
     $("#split-before-img").src = entry.beforeUrl;
     $("#split-after-img").src = activeAfter;
-    $("#download-result-btn").href = activeAfter;
     $("#result-engine-info").textContent = `Engine: ${entry.engines.join(" → ")} • ${entry.elapsed}s`;
 
     const stage1Btn = $("#view-stage1-btn");
@@ -606,32 +607,85 @@
     renderMirrorResult(state.currentResult);
   });
 
-  $("#download-result-btn").addEventListener("click", async (e) => {
-    const fsPlugin = window.Capacitor?.Plugins?.Filesystem;
-    const sharePlugin = window.Capacitor?.Plugins?.Share;
-    if (!isNativeApp || !fsPlugin || !sharePlugin || !state.currentResult) return;
+  function showSaveToast(msg) {
+    const toast = $("#save-toast");
+    toast.textContent = msg;
+    toast.classList.remove("hidden");
+  }
 
-    e.preventDefault();
-    const activeAfter = state.showingStage1 && state.currentResult.intermediateUrl
+  function getActiveResultDataUrl() {
+    if (!state.currentResult) return null;
+    return state.showingStage1 && state.currentResult.intermediateUrl
       ? state.currentResult.intermediateUrl
       : state.currentResult.resultUrl;
-    const base64Data = activeAfter.includes(",") ? activeAfter.split(",", 2)[1] : activeAfter;
+  }
+
+  $("#download-result-btn").addEventListener("click", async () => {
+    const activeAfter = getActiveResultDataUrl();
+    if (!activeAfter) return;
+
+    const filename = `try-on-${Date.now()}.png`;
+    const nativePlugin = window.Capacitor?.Plugins?.TryOnNative;
+
+    if (isNativeApp && nativePlugin) {
+      try {
+        const res = await nativePlugin.saveImage({ data: activeAfter, filename });
+        showSaveToast(`Saved to Gallery (${res.savedTo || "Pictures/Try On"})!`);
+        return;
+      } catch (err) {
+        errorBox.textContent = `Gallery save failed: ${err?.message || err}`;
+        errorBox.classList.remove("hidden");
+        return;
+      }
+    }
+
+    // Web browser direct download
+    const a = document.createElement("a");
+    a.href = activeAfter;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showSaveToast("Image download started!");
+  });
+
+  $("#share-result-btn").addEventListener("click", async () => {
+    const activeAfter = getActiveResultDataUrl();
+    if (!activeAfter) return;
+
+    const fsPlugin = window.Capacitor?.Plugins?.Filesystem;
+    const sharePlugin = window.Capacitor?.Plugins?.Share;
     const filename = `try-on-${Date.now()}.png`;
 
-    try {
-      const saved = await fsPlugin.writeFile({
-        path: filename,
-        data: base64Data,
-        directory: "CACHE",
-      });
-      await sharePlugin.share({
-        title: "My Try On Look",
-        files: [saved.uri],
-        dialogTitle: "Save or Share your Try On look",
-      });
-    } catch (err) {
-      errorBox.textContent = `Could not save/share image: ${err?.message || err}`;
-      errorBox.classList.remove("hidden");
+    if (isNativeApp && fsPlugin && sharePlugin) {
+      try {
+        const base64Data = activeAfter.includes(",") ? activeAfter.split(",", 2)[1] : activeAfter;
+        const saved = await fsPlugin.writeFile({
+          path: filename,
+          data: base64Data,
+          directory: "CACHE",
+        });
+        await sharePlugin.share({
+          title: "My Try On Look",
+          files: [saved.uri],
+          dialogTitle: "Share your Try On look",
+        });
+        return;
+      } catch (err) {
+        errorBox.textContent = `Could not share image: ${err?.message || err}`;
+        errorBox.classList.remove("hidden");
+        return;
+      }
+    }
+
+    if (navigator.share) {
+      try {
+        const blob = await (await fetch(activeAfter)).blob();
+        const file = new File([blob], filename, { type: "image/png" });
+        await navigator.share({ title: "My Try On Look", files: [file] });
+      } catch (_) {}
+    } else {
+      showSaveToast("Use Download Image to save and share from your device.");
     }
   });
 

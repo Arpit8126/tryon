@@ -377,7 +377,6 @@
             <button type="button" class="chip-btn active" data-view="slider">Compare</button>
             <button type="button" class="chip-btn" data-view="result">Result</button>
             <button type="button" class="chip-btn" data-view="split">Side-by-Side</button>
-            <a id="download-result-btn" class="chip-btn download-btn" download="try-on-look.png">Save HD</a>
           </div>
         </div>
 
@@ -426,6 +425,12 @@
             </div>
           </div>
         </div>
+
+        <div id="mirror-download-bar" class="mirror-download-bar hidden">
+          <button type="button" id="download-result-btn" class="download-cta-btn">⬇ Download Image</button>
+          <button type="button" id="share-result-btn" class="share-cta-btn">↗ Share</button>
+        </div>
+        <div id="save-toast" class="save-toast hidden"></div>
 
         <div id="result-meta-bar" class="result-meta-bar hidden">
           <span id="result-engine-info"></span>
