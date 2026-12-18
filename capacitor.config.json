@@ -1,0 +1,11 @@
+{
+  "appId": "com.tryon.fittingroom",
+  "appName": "Try On",
+  "webDir": "frontend",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}
