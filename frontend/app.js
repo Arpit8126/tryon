@@ -26,11 +26,17 @@
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
+  const DEFAULT_REMOTE_API = "https://tryon-okj5.onrender.com";
+
   const isNativeApp = Boolean(
     window.Capacitor?.isNativePlatform?.() ||
       window.location.protocol === "capacitor:" ||
       (window.location.hostname === "localhost" && !window.location.port)
   );
+
+  if (isNativeApp && !localStorage.getItem("tryon_api_base")) {
+    state.apiBaseUrl = DEFAULT_REMOTE_API;
+  }
 
   function apiUrl(path) {
     const base = (state.apiBaseUrl || "").trim().replace(/\/+$/, "");
@@ -45,6 +51,9 @@
   }
 
   refreshNativeServerBanner();
+
+  // Wake up Render server in background immediately on app open
+  fetch(apiUrl("/api/health")).catch(() => {});
 
   if ("serviceWorker" in navigator && window.location.protocol.startsWith("http") && !isNativeApp) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
@@ -595,6 +604,35 @@
     if (!state.currentResult) return;
     state.showingStage1 = !state.showingStage1;
     renderMirrorResult(state.currentResult);
+  });
+
+  $("#download-result-btn").addEventListener("click", async (e) => {
+    const fsPlugin = window.Capacitor?.Plugins?.Filesystem;
+    const sharePlugin = window.Capacitor?.Plugins?.Share;
+    if (!isNativeApp || !fsPlugin || !sharePlugin || !state.currentResult) return;
+
+    e.preventDefault();
+    const activeAfter = state.showingStage1 && state.currentResult.intermediateUrl
+      ? state.currentResult.intermediateUrl
+      : state.currentResult.resultUrl;
+    const base64Data = activeAfter.includes(",") ? activeAfter.split(",", 2)[1] : activeAfter;
+    const filename = `try-on-${Date.now()}.png`;
+
+    try {
+      const saved = await fsPlugin.writeFile({
+        path: filename,
+        data: base64Data,
+        directory: "CACHE",
+      });
+      await sharePlugin.share({
+        title: "My Try On Look",
+        files: [saved.uri],
+        dialogTitle: "Save or Share your Try On look",
+      });
+    } catch (err) {
+      errorBox.textContent = `Could not save/share image: ${err?.message || err}`;
+      errorBox.classList.remove("hidden");
+    }
   });
 
   function renderHistoryStrip() {
